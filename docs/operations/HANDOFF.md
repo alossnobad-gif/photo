@@ -124,3 +124,5 @@ curl -fsS --max-time 10 http://127.0.0.1:3000/api/status
 对新会话可以直接说：
 
 > 请接手 https://github.com/alossnobad-gif/photo ，先读根目录 AGENTS.md、docs/operations/HANDOFF.md、docs/operations/RELEASES.md 和产品文档。按仓库交接信息继续维护，保护阿里云 /opt/photo/.data；开发测试并推送后给我一条固定提交的 Bash 更新命令，我在 Workbench 手动执行。不要让我重复提供已记录的服务器信息，也不要索要密钥。
+
+2026-11-14 增量：物种详情新增本地拼音，pinyin-pro 3.29.5 是新的运行依赖，发布需同步清单／锁文件与安装依赖。源码发布／线上状态见 RELEASES；这项功能不调用千问。
