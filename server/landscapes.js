@@ -54,7 +54,7 @@ export const landscapePrompt=`你是熟悉中国及世界著名景点的旅行�
 {"title":"20字内中文摄影标题","tags":["题材"],"description":"80至120字画面描述","shareText":"简短自然的分享文案，不含未经确认的地名","confidence":0.0,"placeCandidate":{"province":"中国省级行政区简称，国外或无法确定留空","city":"城市或地区，无法判断留空","location":"最可能的具体地标名称，无法判断留空","confidence":0.0,"evidence":["画面实际可见且支持判断的独特特征","可选：文件名提供的辅助线索，明确其来源"]}}
 confidence为标题和题材的0至1置信度；placeCandidate.confidence独立反映地标判断可靠程度，不是事实核验。0.85以上表示多项独特特征吻合；0.6至0.85表示有合理依据但仍需核实；低于0.6表示较弱候选。缺乏依据时返回placeCandidate:null。不要因为标题很确定就把地点置信度也设为很高。
 题材可多选，仅限山川、河流、湖泊、海岸、森林、草原、沙漠、戈壁、日出日落、云雾星空、城市风光、建筑地标、其他。
-候选城市和景点只写在placeCandidate里，不混入description或shareText。证据简洁具体，最多3条，不输出长篇推理。
+候选城市和景点只写在placeCandidate里，不混入title、description或shareText。证据简洁具体，最多3条，不输出长篇推理。
 不要返回takenAt或gps，不从文件名、季节、光线猜拍摄日期；日期由系统读取EXIF或用户填写。GPS仅作辅助，不宣称做过逆地理编码。`;
 
 const confidence=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1?value:null;

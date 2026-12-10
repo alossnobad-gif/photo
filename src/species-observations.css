@@ -1,0 +1,13 @@
+.species-observations{margin:1.5rem 0;padding-top:1rem;border-top:1px solid #92957c45}
+.species-observations-heading,.species-observation-buttons,.observation-duplicate-actions{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.species-observations-heading{justify-content:space-between}
+.species-observations .species-observations-heading h3{margin:.25rem 0}
+.species-observations ol{list-style:none;padding:0;margin:.8rem 0;display:grid;gap:.75rem}
+.species-observations li{display:grid;grid-template-columns:minmax(72px,110px) minmax(0,1fr);gap:.75rem;align-items:start}
+.species-observations li img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:.5rem}
+.species-observations li p,.species-observation-form p{margin:.25rem 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.species-observation-form label{display:grid;gap:.3rem;margin:.6rem 0}
+.species-observation-form input,.species-observation-form textarea{width:100%;min-width:0}
+.species-observation-form input[type=file]{max-width:100%;padding:.35rem 0}
+.species-observation-form textarea{min-height:4.5rem}
+.observation-duplicate-actions{margin-top:.65rem}

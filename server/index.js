@@ -1,3 +1,5 @@
+import {createReadStream} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {mountLibraryImages} from './library-images.js';
 import {collectionDeleteHandler} from './collection-delete.js';
 import {mountBaiduDrive} from './baidu-drive.js';
@@ -11,7 +13,7 @@ import {mountPhotoLibrary} from './photo-library.js';
 import {createRecognitionQueue,mountRecognitionQueue} from './recognition-queue.js';
 import {backfillPhotoDates} from './backfill-photo-dates.js';
 import {validPhotoDate} from '../src/photo-date.js';
-import {photoMetadata} from './photo-metadata.js';
+import {photoMetadata,photoFileMetadata} from './photo-metadata.js';
 import {mountLandscapes,landscapePrompt,normalizeLandscapeRecognition} from './landscapes.js';
 import {rematchBirds} from './rematch-collection.js';
 import {applyCatalogue,catalogueStatus} from './protection-catalogue.js';
@@ -19,7 +21,7 @@ import {recognitionPrompt,normalizeRecognitionResult} from './recognition-result
 import {normalizeClassification,normalizeRarity,normalizeProtection} from '../src/species-classification.js';
 import {prepareRecognitionImage} from './recognition-image.js';
 import {createSettings} from './settings.js';
-import express from 'express';import multer from 'multer';import fs from 'node:fs/promises';import path from 'node:path';import {randomUUID} from 'node:crypto';import {saveSpecies,editSpecies} from './store.js';
+import express from 'express';import multer from 'multer';import fs from 'node:fs/promises';import path from 'node:path';import {randomUUID} from 'node:crypto';import {saveSpecies,editSpecies,addSpeciesObservation,speciesKey,speciesPhotoRefs} from './store.js';
 const root=process.cwd(), data=path.join(root,'.data');await fs.mkdir(path.join(data,'photos'),{recursive:true});
 try{const result=await backfillPhotoDates(data);if(result.checked)console.info('Photo dates restored',result);}catch(e){console.error('Photo date restoration failed',e.code||e.name);}
 const settings=await createSettings(data);
@@ -28,7 +30,34 @@ mountPhotoPreviews(app,data);
 mountLibraryImages(app,data);
 const rememberEquipment=mountPhotoEquipment(app,data);
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:50*1024*1024},fileFilter:(req,f,cb)=>cb(null,['image/jpeg','image/png','image/webp'].includes(f.mimetype))});
-async function read(){try{return JSON.parse(await fs.readFile(path.join(data,'collection.json'),'utf8')).map(item=>applyCatalogue(normalizeClassification(item)));}catch(e){if(e.code==='ENOENT')return [];throw e;}}
+const collectionFile=path.join(data,'collection.json');
+async function readCollection(){try{return JSON.parse(await fs.readFile(collectionFile,'utf8'));}catch(e){if(e.code==='ENOENT')return [];throw e;}}
+const showSpecies=item=>applyCatalogue(normalizeClassification(item));
+async function read(){return (await readCollection()).map(showSpecies);}
+async function writeCollection(items){const temporary=path.join(data,'collection.tmp');await fs.writeFile(temporary,JSON.stringify(items,null,2),{mode:0o600});await fs.rename(temporary,collectionFile);}
+function serializeCollection(fn){const work=writeQueue.then(fn);writeQueue=work.catch(()=>{});return work;}
+const validSpeciesPhoto=photo=>typeof photo==='string'&&/^\/photos\/[a-f0-9-]+\.(jpeg|png|webp)$/.test(photo);
+async function speciesPhotoDate(photo,absolute){
+ let items;
+ try{items=JSON.parse(await fs.readFile(path.join(data,'library.json'),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
+ const libraryDate=items?.find(item=>item.photo===photo)?.takenAt;
+ return validPhotoDate(libraryDate)?libraryDate:((await photoFileMetadata(absolute)).takenAt||'');
+}
+async function isSameObservationPhoto(filename,photoRefs){
+ const size=(await fs.stat(filename)).size;
+ async function fingerprint(file){const hash=createHash('sha256');for await(const chunk of createReadStream(file))hash.update(chunk);return hash.digest('hex');}
+ let actual;
+ for(const photo of photoRefs){
+  if(!validSpeciesPhoto(photo))continue;
+  const candidate=path.join(data,photo);
+  try{
+   if((await fs.stat(candidate)).size!==size)continue;
+   actual??=await fingerprint(filename);
+   if(actual===await fingerprint(candidate))return true;
+  }catch(e){if(e.code!=='ENOENT')throw e;}
+ }
+ return false;
+}
 const saveLandscape=mountLandscapes(app,data);
 let writeQueue=Promise.resolve();
 app.get('/api/protection-catalogue',(req,res)=>res.json(catalogueStatus()));
@@ -82,7 +111,7 @@ app.put('/api/collection/:id',(req,res,next)=>{
   const input=req.body||{};
   if(input.takenAt!==undefined&&input.takenAt!==''&&!validPhotoDate(input.takenAt))return res.status(400).json({error:'请选择有效的拍摄日期'});
   if(!['鸟类','动物','植物','昆虫','菌类'].includes(input.category))return res.status(400).json({error:'请选择分类'});
-  const items=await read(),existing=items.find(item=>item.id===req.params.id);
+  const items=await readCollection(),existing=items.find(item=>item.id===req.params.id);
   const fields={...(input.takenAt!==undefined?{takenAt:input.takenAt}:{}),name:input.name,latin:input.latin,category:input.category,rarity:normalizeRarity(input.rarity),protection:normalizeProtection(input.protection),description:String(input.description||'').slice(0,3000),habitat:String(input.habitat||'').slice(0,1000),note:String(input.note||'').slice(0,3000)};
   const identityChanged=existing&&(String(fields.name||'').trim()!==existing.name||String(fields.latin||'').trim()!==existing.latin||fields.category!==existing.category);
   const manual=input.manualProtection===true;
@@ -94,13 +123,51 @@ app.put('/api/collection/:id',(req,res,next)=>{
   res.json(result.item);
  });writeQueue=job.catch(()=>{});job.catch(next);
 });
-const saveCollectionHandler=(req,res,next)=>{const job=writeQueue.then(async()=>{const input=req.body;if(input.takenAt!==undefined&&input.takenAt!==''&&!validPhotoDate(input.takenAt))return res.status(400).json({error:'请选择有效的拍摄日期'});const file=path.basename(String(input.photo||''));if(input.photo!='/photos/'+file||!/^[a-f0-9-]+\.(jpeg|png|webp)$/.test(file))return res.status(400).json({error:'请先上传照片'});await fs.access(path.join(data,'photos',file));if(!['鸟类','动物','植物','昆虫','菌类'].includes(input.category))return res.status(400).json({error:'请选择分类'});const savedItems=await read();if(input.replace===true&&input.expectedPhoto){const matching=savedItems.find(item=>String(item.latin||'').trim().toLowerCase().replace(/\s+/g,' ')===String(input.latin||'').trim().toLowerCase().replace(/\s+/g,' '));if(matching&&matching.photo!==input.expectedPhoto)return res.status(409).json({error:'原有照片已更新，请重新对比后再替换',duplicate:matching});}const result=saveSpecies(savedItems,applyCatalogue({takenAt:input.takenAt??((await photoMetadata(await fs.readFile(path.join(data,'photos',file)))).takenAt||''),name:input.name,latin:input.latin,photo:input.photo,category:input.category,description:String(input.description||''),habitat:String(input.habitat||''),rarity:normalizeRarity(input.rarity),protection:normalizeProtection(input.protection),note:String(input.note||'')}),input.replace===true);if(result.duplicate)return res.status(409).json(result);const temp=path.join(data,'collection.tmp');await fs.writeFile(temp,JSON.stringify(result.items,null,2));await fs.rename(temp,path.join(data,'collection.json'));res.json(result.item);});writeQueue=job.catch(()=>{});job.catch(next);};
+const saveCollectionHandler=(req,res,next)=>serializeCollection(async()=>{
+ const input=req.body||{},targetId=req.params.id||input.speciesId;
+ if(input.takenAt!==undefined&&input.takenAt!==''&&!validPhotoDate(input.takenAt))return res.status(400).json({error:'请选择有效的拍摄日期'});
+ const file=path.basename(String(input.photo||''));
+ if(!validSpeciesPhoto(input.photo))return res.status(400).json({error:'请先上传照片'});
+ const absolute=path.join(data,'photos',file);
+ try{await fs.access(absolute);}catch(e){if(e.code==='ENOENT')return res.status(400).json({error:'照片已经不存在，请重新选图'});throw e;}
+ const items=await readCollection();
+ const takenAt=input.takenAt??await speciesPhotoDate(input.photo,absolute);
+ if(input.appendObservation===true||req.params.id){
+  if(typeof targetId!=='string'||!targetId||targetId.length>100)return res.status(400).json({error:'请选择有效的物种收藏'});
+  const location=String(input.observationLocation||'').trim(),note=String(input.observationNote||'').trim();
+  if(location.length>150||note.length>3000)return res.status(400).json({error:'观察地点或备注过长'});
+  const result=addSpeciesObservation(items,targetId,{photo:input.photo,takenAt,location,note,expectedLatin:input.expectedLatin??input.latin});
+  if(result.error)return res.status(result.status).json({error:result.error});
+  if(result.alreadyRecorded)return res.json(showSpecies(result.item));
+  const previous=items.find(item=>item.id===targetId);
+  if(await isSameObservationPhoto(absolute,speciesPhotoRefs(previous)))return res.json(showSpecies(previous));
+  await writeCollection(result.items);
+  return res.json(showSpecies(result.item));
+ }
+ if(!['鸟类','动物','植物','昆虫','菌类'].includes(input.category))return res.status(400).json({error:'请选择分类'});
+ const matching=items.find(item=>speciesKey(item.latin||item.key)===speciesKey(input.latin));
+ if(input.replace===true&&(!matching||targetId&&matching.id!==targetId))return res.status(409).json({error:'物种资料已变更，请重新核对后再替换封面',...(matching?{duplicate:showSpecies(matching)}:{})});
+ if(input.replace===true&&input.expectedPhoto&&matching&&matching.photo!==input.expectedPhoto&&matching.photo!==input.photo)return res.status(409).json({error:'原有照片已更新，请重新对比后再替换',duplicate:showSpecies(matching)});
+ const fields={takenAt,name:input.name,latin:input.latin,photo:input.photo,category:input.category,description:String(input.description||''),habitat:String(input.habitat||''),rarity:normalizeRarity(input.rarity),protection:normalizeProtection(input.protection),note:String(input.note||'')};
+ const result=saveSpecies(items,input.replace===true?fields:applyCatalogue(fields),input.replace===true);
+ if(result.duplicate)return res.status(409).json({duplicate:showSpecies(result.duplicate)});
+ if(result.items!==items)await writeCollection(result.items);
+ return res.json(showSpecies(result.item));
+}).catch(next);
 app.post('/api/collection',saveCollectionHandler);
-app.post('/api/collection/:id/delete',collectionDeleteHandler({data,read,serialize:task=>{const job=writeQueue.then(task);writeQueue=job.catch(()=>{});return job;},jobs:()=>recognitionQueue.list()}));
+app.post('/api/collection/:id/observations',async(req,res,next)=>{
+ if(!req.is('application/json'))return res.status(415).json({error:'需要 JSON 请求'});
+ if(req.get('sec-fetch-site')==='cross-site'||req.get('origin')&&req.get('origin')!==`${req.protocol}://${req.get('host')}`)return res.status(403).json({error:'请从本站添加观察记录'});
+ let release;
+ if(!validSpeciesPhoto(req.body?.photo))return res.status(400).json({error:'请先上传照片'});
+ try{release=recognitionQueue.reservePhotos([req.body.photo]);}catch(e){return res.status(409).json({error:e.message});}
+ try{await saveCollectionHandler(req,res,next);}finally{release?.();}
+});
+app.post('/api/collection/:id/delete',collectionDeleteHandler({data,read:readCollection,serialize:serializeCollection,jobs:()=>recognitionQueue.list()}));
 
 function invoke(handler,body){return new Promise((resolve,reject)=>{let status=200;const req={body,signal:body.signal,params:{},headers:{},is:()=>true,get:()=>undefined};const res={status(value){status=value;return this;},json(value){if(status>=400)reject(Object.assign(new Error(value.error||'该物种已在图鉴中，请确认是否替换照片'),{status,data:value}));else resolve(value);}};Promise.resolve(handler(req,res,reject)).catch(reject);});}
 const recognitionQueue=await createRecognitionQueue(data,{identify:body=>invoke(identifyHandler,body),save:async(kind,body)=>{
- const file=kind==='landscape'?'landscapes.json':'collection.json';let items=[];try{items=JSON.parse(await fs.readFile(path.join(data,file),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}const existing=items.find(item=>item.photo===body.photo);if(existing){if(kind==='species'&&body.repairLandscapeId)await saveLandscape.removeMisclassified(body.repairLandscapeId,body.photo);return existing;}
+ const file=kind==='landscape'?'landscapes.json':'collection.json';let items=[];try{items=JSON.parse(await fs.readFile(path.join(data,file),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}const explicitSpeciesWrite=kind==='species'&&(body.appendObservation===true||body.replace===true);const existing=explicitSpeciesWrite?null:items.find(item=>kind==='species'?speciesPhotoRefs(item).includes(body.photo):item.photo===body.photo);if(existing){if(kind==='species'&&body.repairLandscapeId)await saveLandscape.removeMisclassified(body.repairLandscapeId,body.photo);return existing;}
  const saved=await invoke(kind==='landscape'?saveLandscape:saveCollectionHandler,body);if(kind==='species'&&body.repairLandscapeId)await saveLandscape.removeMisclassified(body.repairLandscapeId,body.photo);return kind==='landscape'?saved.item:saved;
 }});
 mountRecognitionQueue(app,recognitionQueue);

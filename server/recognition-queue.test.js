@@ -15,12 +15,23 @@ test('default queue processes one photo at a time and starts the next after comp
  try{const first=await queue.enqueue({photo:'/photos/aaa.jpeg'});await until(()=>started.length===1);const second=await queue.enqueue({photo:'/photos/bbb.jpeg'});await new Promise(r=>setTimeout(r,30));assert.equal(second.status,'queued');assert.equal(started.length,1);releases.shift()();await until(()=>started.length===2);assert.equal(first.status,'review');releases.shift()();await until(()=>second.status==='review');}finally{queue.close();for(const release of releases)release();await fs.rm(dir,{recursive:true,force:true});}
 });
 
-test('high confidence landscape candidates automatically save locations and preserve metadata',async()=>{
- const dir=await fs.mkdtemp(path.join(os.tmpdir(),'photo-queue-landscape-'));await fs.mkdir(path.join(dir,'photos'));const {default:sharp}=await import('sharp');await sharp({create:{width:30,height:20,channels:3,background:'#557788'}}).jpeg().withExif({IFD2:{DateTimeOriginal:'2020:03:04 12:00:00'}}).toFile(path.join(dir,'photos/aaa.jpeg'));let seen,saved;
- const result={title:'故宫暮色',tags:['建筑地标'],confidence:.99,description:'夕阳里的屋顶',shareText:'收藏今日光影',placeCandidate:{city:'北京',location:'故宫',confidence:.99,evidence:['宫殿建筑']}};
+test('high title confidence saves the photo and explicit place fields without promoting guesses',async()=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'photo-queue-landscape-'));await fs.mkdir(path.join(dir,'photos'));const {default:sharp}=await import('sharp');
+ for(const file of ['aaa','bbb'])await sharp({create:{width:30,height:20,channels:3,background:'#557788'}}).jpeg().withExif({IFD2:{DateTimeOriginal:'2020:03:04 12:00:00'}}).toFile(path.join(dir,'photos',file+'.jpeg'));
+ const result={title:'暮色下的屋顶',tags:['建筑地标'],confidence:.98,description:'夕阳里的屋顶',shareText:'收藏今日光影',placeCandidate:{province:'北京',city:'北京',location:'故宫',confidence:.24,evidence:['宫殿建筑']}};
  assert.equal(automaticRecognition(result,'landscape'),true);assert.equal(automaticRecognition({...result,confidence:.85},'landscape'),false);
- const queue=await createRecognitionQueue(dir,{identify:async fields=>{seen=fields;return result;},save:async(kind,body)=>{saved=body;return body;}});
- try{const job=await queue.enqueue({photo:'/photos/aaa.jpeg',kind:'landscape',gps:{latitude:39.9,longitude:116.4}});await until(()=>job.status==='completed');assert.equal(job.fields.takenAt,'2020-03-04');assert.equal(seen.gps.latitude,39.9);assert.equal(saved.location,'故宫');assert.equal(saved.takenAt,'2020-03-04');assert.equal(saved.city,'北京');assert.equal(saved.description,result.description);assert.equal(saved.shareText,result.shareText);
+ const queue=await createRecognitionQueue(dir,{identify:async fields=>({...result,placeCandidate:{...result.placeCandidate,confidence:fields.city ? .99 : .24}}),save:async(kind,body)=>body});
+ try{
+  const lowPlace=await queue.enqueue({photo:'/photos/aaa.jpeg',kind:'landscape',gps:{latitude:39.9,longitude:116.4}});
+  const conflicting=await queue.enqueue({photo:'/photos/bbb.jpeg',kind:'landscape',province:'上海',city:'上海'});
+  await until(()=>lowPlace.status==='completed'&&conflicting.status==='completed');
+  assert.equal(lowPlace.saved.title,result.title);assert.equal(lowPlace.saved.takenAt,'2020-03-04');assert.equal(lowPlace.saved.gps.latitude,39.9);
+  assert.equal(lowPlace.saved.description,result.description);assert.equal(lowPlace.saved.shareText,result.shareText);
+  assert.deepEqual([lowPlace.saved.province,lowPlace.saved.city,lowPlace.saved.location],['','','']);
+  assert.deepEqual(lowPlace.saved.placeCandidate,result.placeCandidate);
+  assert.deepEqual([conflicting.saved.province,conflicting.saved.city,conflicting.saved.location],['上海','上海','']);
+  assert.equal(conflicting.saved.placeCandidate.confidence,.99);assert.equal(conflicting.saved.placeCandidate.location,'故宫');
+  await until(()=>conflicting.updated&&lowPlace.updated);
  }finally{queue.close();await fs.rm(dir,{recursive:true,force:true});}
 });
 test('stop all preserves queued photos and ignores late provider success; stopped tasks resume',async()=>{
