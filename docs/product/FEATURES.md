@@ -4,6 +4,7 @@
 
 | ID | 模块 / 能力 | 状态 | 代码 / 检查依据 |
 | --- | --- | --- | --- |
+| WORLD-01 | 归野 · 初生之塘：真实收录驱动的湿地、捕食与本地存档 | 独立分支原型，未部署 | src/pond/；server/first-pond.test.js；scripts/check-first-pond-ui.mjs |
 | LIB-01 | 单张/多张导入，中文名，150 MB | 已实现 | server/photo-library.js；photo-library、photo-filename 测试 |
 | LIB-02 | RAW / JPG 独立导入，索尼 A7R V | 有限支持 | LibRaw 需安装，docs/photo-library.md；实际相机格式已做过开发验证 |
 | LIB-03 | 搜索、类型、提交状态、上传排序 | 已实现 | PhotoLibrary.jsx、library-recognition.js、library-sort.js；相关测试 |
