@@ -130,3 +130,44 @@
 - 不安装新系统组件，不改变数据目录、反向代理、权限配置或依赖清单；服务器依赖不一致时仍需先核对并同步锁文件。现有记录无需迁移，本版本只改变之后的操作。
 - 使用隔离图库进行开发回归：自动测试、生产构建，以及 1440／390 宽浏览器上的地点待确认、冲突采用、足迹与海报、追加观察、直接上传观察和只替换封面。
 - 源码以本轮提交为准；线上部署和验收待用户 Workbench 执行。部署后可用无真实地点的一张风光照片核对待确认状态，再用同种新照片分别验证追加观察和封面保护。不得将既有低分候选批量取消确认。
+
+## 2026-12-17 万物生境 · 阿里云独立试用页
+
+- 源码版本 [b17834b](https://github.com/alossnobad-gif/photo/commit/b17834b7555cf1617134a17d6058de3fd8055831) 已推送至 main。已用 git ls-remote 和 codeload 回读。以下命令只增加试用页，未在用户的 ECS 上执行。公网 TLS 校验在开发环境出现证书名称不匹配，实际服务器状态、用户登录与功能验收待确认。
+- 117 项自动测试通过，失败及跳过均为 0。Vite 构建通过，主包有体积提示。独立页在 Chromium 1440 和 390 像素视口验证了生境地图、收录小鱼、确认和刷新。另在隔离的 Express 服务及模拟鉴权下演练了本地构建、预构建文件安装、重复执行、拒绝覆盖、非 401 拦截、错误响应时撤回和按版本移除。
+- 页面 SHA-256 为 `bb4bf03b9ef5d3241dc9a4a3ceb307bdc39fd5482801e54629d37397a7daea59`。只安装 `/opt/photo/dist/kingfisher.html`，要求原服务、首页和 Nginx 登录保护已生效。脚本使用服务器本地证书和回环地址检查未登录 401，并核对服务实际返回的文件散列。页面读取本机浏览器的模拟记录。试用不重启服务、不改原站首页、配置、依赖、发布标记或 .data，不作数据迁移。没有执行线上数据备份。下次普通 Vite 构建会清空 dist，若需继续试用应重新安装。
+- 完整源码增加了 three 0.180.0，集成版首页为 3D 场景，其「更多」菜单仍有真实业务接口。不要为这次试用直接在 /opt/photo 执行构建，也不要套用依赖不变的旧发布模板。
+
+### 在 ECS Workbench 管理员 Bash 执行
+
+```bash
+(
+  set -euo pipefail
+  rev=b17834b7555cf1617134a17d6058de3fd8055831
+  d=$(mktemp -d)
+  trap 'rm -rf -- "$d"' EXIT
+  cd "$d"
+  curl -4fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+    "https://codeload.github.com/alossnobad-gif/photo/tar.gz/$rev" -o source.tgz
+  echo 'ba7e86dbdb26285041dfb45ebf610ed97b78ea989d06676764873b75aceaf48c  source.tgz' | sha256sum -c -
+  tar -xzf source.tgz --strip-components=1
+  bash scripts/install-habitat-preview.sh
+)
+```
+
+GitHub 或 npm 连不上时，可将本轮交付的离线安装包上传到 Workbench 终端的当前目录，执行下段。若校验失败，请检查实际下载物和版本，不要跳过检查。
+
+```bash
+(
+  set -euo pipefail
+  echo '7c6f9fe9b9a685b0814bb9b54521e5c26fb4c3e5414eb0d3b2d597038b1a2f10  kingfisher-ecs.tar.gz' | sha256sum -c -
+  d=$(mktemp -d)
+  trap 'rm -rf -- "$d"' EXIT
+  tar -xzf kingfisher-ecs.tar.gz -C "$d"
+  cd "$d"
+  sha256sum -c SHA256SUMS
+  bash install-habitat-preview.sh kingfisher.html
+)
+```
+
+安装后登录 https://123.57.60.66/kingfisher.html ，在生境地图收录小鱼，确认入馆后刷新并跟拍翠鸟。检查原首页、图库仍可打开。记录用户反馈和实际时间。需要撤回时，将上面对应命令的最后一条 bash 调用的脚本参数换为 `--remove`。移除操作只对散列相符的试用页生效，不回写或恢复任何业务数据。
