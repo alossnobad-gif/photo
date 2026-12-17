@@ -19,3 +19,43 @@
 .species-detail-actions{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}.species-detail-actions button{display:inline-flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid var(--line);border-radius:7px;background:transparent;color:#9e5742;font:12px system-ui}.species-delete-confirm p{font:13px/1.9 system-ui;color:#737868}.species-delete-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}.species-delete-actions button{padding:11px 16px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--green)}.species-delete-actions .primary{background:#9b4b36;color:white}
 
 .species-pronunciation{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 8px!important;font:15px/1.7 system-ui,sans-serif;color:var(--green);overflow-wrap:anywhere}.species-pronunciation>span:first-child{font-size:12px;opacity:.65}.species-pronunciation [lang]{letter-spacing:.04em}.species-pronunciation button{background:none;color:inherit;text-decoration:underline;padding:0;font:inherit}
+.habitat-app{background:#112b28;min-height:100dvh;font-family:system-ui,sans-serif}
+.world-loading{display:grid;place-items:center;height:100dvh;color:ivory}
+.habitat-app .pond{z-index:0}
+.world-nav{position:fixed;z-index:4;inset:0 0 auto;display:flex;align-items:center;gap:2vw;background:linear-gradient(180deg,#081f20ed,#082420aa 80%,transparent);padding:14px 2vw 20px}
+.world-nav nav{display:flex;justify-content:space-evenly;flex:1;gap:4px}
+.world-nav button,.desk-bar button{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px;background:none;color:#fff9e6;white-space:nowrap;font-size:14px;border-radius:12px}
+.world-nav button svg{width:18px;color:#f0d99e}
+.world-nav .atlas-home{font: bold 22px serif;letter-spacing:3px}
+.world-nav button.active,.world-nav button:hover{background:#d8f4de29;box-shadow:inset 0 0 0 1px #fff3}
+.habitat-app .pond-head{padding-top:88px;pointer-events:none}
+.habitat-app .local{pointer-events:auto}
+.pond button.world-pin{position:absolute;left:0;top:0;padding:7px 13px;border-radius:24px;color:#fffcee;font-size:13px;background:#0b2a29df;border:1px solid #fbe1a9a8;box-shadow:0 3px 12px #08282052;transition:background .2s;white-space:nowrap}
+.pond button.world-pin[hidden]{display:none}
+.world-pin:after{content:'';position:absolute;top:100%;height:21px;width:1px;background:#fff5c5}
+.world-pin:before{content:'';position:absolute;top:calc(100% + 18px);border-radius:50%;background:#fff5c5;width:7px;height:7px;box-shadow:0 0 0 5px #ffe49849}
+.pond button.world-pin:hover{background:#995e25}
+.at-desk .pond :is(.pond-head,.pond-bottom,.tools,.world-pin){display:none}
+.habitat-app main.workspace-panel{position:fixed;inset:82px 1.5vw 2vh 32vw;overflow:auto;scrollbar-width:thin;margin:0;padding:0 24px 40px;z-index:3;border-radius:22px;background:#faf9f1f7;box-shadow:0 12px 60px #041f2359;animation:deskIn .42s ease-out}
+@keyframes deskIn{from{opacity:0;translate:32px 0}}
+.desk-bar{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:6;background:#faf9f1;border-bottom:1px solid #d6dbce;margin-bottom:20px;padding:10px 0;font-size:14px}
+.desk-bar button{background:#204937}
+.at-desk .pond-world{right:68%}
+.habitat-app .pond-mask{z-index:7}
+@media(max-width:1250px){.world-nav{gap:6px;padding-inline:8px}.world-nav button{font-size:12px;gap:4px;padding-inline:6px}.world-nav .atlas-home{font-size:17px}.habitat-app main.workspace-panel{left:23vw}.at-desk .pond-world{right:77%}}
+@media(max-width:1030px){
+.world-nav .atlas-home{display:none}.world-nav nav button{flex-direction:column;gap:2px}
+.habitat-app main.workspace-panel{inset:105px 10px 10px;padding-inline:14px}
+.at-desk .pond-world{right:0}
+}
+@media(max-width:650px){
+.world-nav{padding:4px 5px 10px}.world-nav nav{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.world-nav nav button{flex-direction:row;font-size:11px;padding:6px 0;gap:3px}
+.world-nav button svg{width:14px}
+.habitat-app .pond-head{padding-top:92px}
+.pond button.world-pin{font-size:11px;padding:6px 9px}
+.habitat-app main.workspace-panel{inset:92px 5px 5px;padding-inline:12px}
+}
+.immersed .pond :is(.pond-head,.pond-bottom,.world-pin){display:none}
+.reopen{position:fixed;z-index:3;bottom:6vh;left:50%;transform:translateX(-50%);padding:13px 25px;border-radius:28px;color:#fff7e3;background:#0d3734e8;border:1px solid #ffe5a9}
+.habitat-app .workspace-panel[hidden]{display:none}

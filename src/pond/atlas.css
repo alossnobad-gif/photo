@@ -1,0 +1,100 @@
+.atlas{min-height:100dvh;background:#0e2526;font-family:system-ui,sans-serif}
+.atlas .pond{z-index:0}
+.atlas-stage{position:fixed;inset:0;color:#f7efdb;background:radial-gradient(ellipse at 40% 20%,#365853,#0e2628 70%);animation:through .55s ease-out}
+@keyframes through{from{opacity:.05;transform:scale(1.08)}}
+.atlas-stage .hall,.relief{position:absolute;inset:0}
+.atlas-stage canvas{touch-action:none;display:block}
+.atlas-nav,.atlas-strip,.guide-plaque,.stepper,.extra-tools,.view-actions,.walk-pad,.job-board,.album,.flat-print{color:#fff9e9}
+:is(.atlas-nav,.atlas-strip,.guide-plaque,.stepper,.extra-tools,.view-actions,.walk-pad,.job-board) button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 16px;background:transparent;border-radius:26px;color:inherit;white-space:nowrap;font-size:14px}
+.atlas-nav{position:fixed;z-index:6;display:flex;justify-content:center;gap:6px;width:100%;padding:14px 0;background:linear-gradient(#061c1eeb,#0e2526ba 80%,transparent)}
+.atlas-nav button[aria-pressed=true],.atlas-strip button[aria-pressed=true],.atlas-stage button.gold{background:#ead2a0;color:#102f2d}
+.atlas-nav button:hover,.atlas-strip button:hover,.stepper button:hover,.extra-tools button:hover{box-shadow:inset 0 0 0 1px #fff7c6}
+.atlas-strip,.stepper,.view-actions,.extra-tools,.guide-plaque,.walk-pad button,.job-board{background:#0d2a29ed;border:1px solid #dbcd9f66;box-shadow:0 7px 22px #06181740;backdrop-filter:blur(12px)}
+.atlas-strip,.stepper,.view-actions{position:absolute;z-index:3;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;border-radius:30px;gap:4px;padding:5px;white-space:nowrap}
+.atlas-strip,.view-actions{top:79px}
+.atlas-strip b{padding-inline:20px;font-family:serif;letter-spacing:5px}
+.atlas-strip button{padding:9px 14px;font-size:13px}
+.extra-tools{position:absolute;z-index:5;top:138px;left:50%;display:grid;padding:7px;border-radius:18px}
+.guide-plaque{position:absolute;right:3vw;top:48%;transform:translateY(-50%);width:clamp(190px,20vw,315px);border-radius:14px;padding:22px;max-height:55vh;overflow:auto}
+.guide-plaque h2{display:block;color:inherit;overflow-wrap:anywhere;font:bold 24px serif;margin:12px 0}
+.guide-plaque small,.job small,.album small{font-size:11px;color:#dec087;letter-spacing:1.6px}
+.guide-plaque i{font:italic 16px Georgia;color:#eadabb}
+.guide-plaque p,.album p{font-size:14px;line-height:1.8;color:#e0e6db}
+.stepper{bottom:4vh;font-size:13px;padding:6px 16px;letter-spacing:1px}
+.stepper button{padding:7px}
+.walk-pad{position:absolute;bottom:4vh;left:3vw;display:grid;grid-template-columns:repeat(3,40px);gap:3px}
+.walk-pad button{padding:8px;touch-action:none;font-size:20px;user-select:none}
+.walk-pad button:first-child{grid-column:2}
+.walk-pad button:nth-child(2){grid-column:1}
+.walk-pad button:active{background:#977441}
+.sample-label{position:fixed;left:18px;top:25px;color:#e4cf9f;font-size:12px;letter-spacing:2px;z-index:7;pointer-events:none}
+.album,.job-board{position:absolute;inset:160px 6vw 6vh;overflow:auto}
+.album{display:grid;align-content:center;grid-template-columns:repeat(3,1fr);gap:2.4vw;padding:10px}
+.album button{background:#f6edd6;color:#254038;padding:14px 14px 24px;box-shadow:0 24px 42px #00191577;text-align:left;transition:transform .4s;transform:rotate(-1deg)}
+.album button:nth-child(even){transform:rotate(1deg)}
+.album button:hover{transform:translateY(-9px)}
+.album img{width:100%;aspect-ratio:1.55;object-fit:cover}
+.album strong,.album small{display:block;margin:14px 10px;color:#805732}
+.album strong{color:inherit;font: bold 24px serif}
+.album p{color:inherit;margin:0 10px}
+.job-board{padding:32px;border-radius:18px;max-width:920px;margin:auto}
+.job-board h1{font: bold 28px serif}
+.job-board p{color:#d9c8a6;font-size:14px}
+.job{display:flex;gap:18px;align-items:center;border-top:1px solid #fff3;padding:16px 0}
+.job img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.job div{flex:1;min-width:0;overflow-wrap:anywhere}
+.job small{display:block;margin-top:6px}
+.original-view{position:absolute;inset:0;overflow:auto;background:#14292b}
+.original-view img{min-width:145%;width:auto;max-width:none}
+.empty-wall,.flat-print{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%)}
+.flat-print img{max-width:55vw;max-height:42vh}
+.atlas .legacy-tools{position:fixed;z-index:10;inset:0;background:#021b1e99}
+.atlas .legacy-tools .workspace-panel{inset:5vh 5vw}
+@media(max-width:850px){
+.sample-label{display:none}
+.atlas-nav{gap:0;padding-top:9px}
+.atlas-nav button{flex-direction:column;padding:7px 0;width:19%;font-size:12px;gap:3px}
+.atlas-strip,.view-actions{top:72px;max-width:98vw;overflow:auto;justify-content:safe center}
+.atlas-strip button,.view-actions button{padding:9px 8px;font-size:12px}
+.guide-plaque{top:auto;bottom:79px;right:10px;left:10px;width:auto;max-height:23vh;transform:none;padding:12px 16px}
+.guide-plaque h2{font-size:18px;margin:5px 0;max-width:62%}
+.guide-plaque i{font-size:13px}
+.guide-plaque p{margin:6px 0;font-size:12px;line-height:1.55}
+.guide-plaque button{position:absolute;top:10px;right:10px;padding:8px 12px;font-size:12px}
+.atlas-stage .hall{bottom:14%}
+.stepper{bottom:14px;left:auto;right:10px;transform:none;font-size:10px;padding:4px}
+.stepper button{padding:4px}
+.walk-pad{left:9px;bottom:6px;grid-template-columns:repeat(3,30px)}
+.walk-pad button{padding:3px;font-size:15px}
+.album{grid-template-columns:1fr;align-content:start;gap:15px;inset:132px 3vw 10px}
+.job-board{inset:142px 10px 12px;padding:14px}
+.job{gap:7px}.job img{width:44px;height:44px}.job button{font-size:12px;padding:6px}
+}
+@media(min-width:851px) and (max-height:740px){.album{align-content:start}}
+.atlas .room .caption,.atlas .folio h2{max-width:88vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atlas .folio h2{max-width:36cqw}
+.atlas .folio{overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere}
+.atlas .folio small{display:none}
+.atlas .folio.verso small{display:block}
+.atlas .album:has(button:nth-child(4)){align-content:start}
+.atlas .guide-plaque p{max-height:19vh;overflow:auto}
+@media(max-width:850px){.atlas .guide-plaque p{max-height:10vh}.atlas-strip{scrollbar-width:none}.atlas-strip button{padding-inline:6px}}
+.wild .crossing:before{content:"";position:absolute;inset:0;background:#fffee0;opacity:0;z-index:8;animation:enter-light 1.05s ease-in forwards}
+@keyframes enter-light{0%,62%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.atlas-stage{animation:none}}
+.save-indicator{position:fixed;bottom:8px;right:12px;z-index:12;padding:5px 10px;border-radius:20px;background:#143c35eb;color:#f3ead0;font-size:11px;pointer-events:none}
+.save-indicator.warn{background:#8d3b1c}
+.encounter img{width:100%;max-height:44vh;object-fit:contain;display:block;margin:14px auto}
+.encounter a{color:#285c49;overflow-wrap:anywhere}
+.encounter p{line-height:1.8}
+.perch-roll,.matches{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.perch-roll button{padding:0}
+.perch-roll img{width:60px;height:60px;object-fit:cover;margin:0}
+.matches button{border-radius:18px;padding:7px 12px;color:#184132;background:#e4e5d7}
+.matches button[aria-pressed=true]{background:#21493e;color:white}
+.resident-badge img{width:37px;height:37px;object-fit:cover;border-radius:50%}
+@media(max-width:700px){.job-board .job{flex-wrap:wrap}.job-board .job div{min-width:90px}.save-indicator{bottom:1px;font-size:10px;padding:2px 8px}}
+.film-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(4vh + 49px);color:#fff9e5;display:flex;align-items:center;gap:14px;padding:8px 16px 8px 8px;background:#0b282aea;border-radius:30px;font-size:13px;white-space:nowrap}
+.film-bar button{color:#152825;background:#f3d6a4;padding:6px 15px;border-radius:25px}
+.film-bar div{height:3px;background:#ffffff45;width:min(22vw,180px)}
+.film-bar i{display:block;background:#f2d2a3;height:100%;transform-origin:left;transform:scaleX(0)}
